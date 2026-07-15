@@ -46,18 +46,41 @@ const submitTask = async (req, res) => {
 // @desc  Get submission for a specific task (admin use)
 // @route GET /api/submissions/:taskId
 // @access Protect only — no admin guard
+// @desc  Get submission for a specific task
+// @route GET /api/submissions/:taskId
+// @access Talent/Admin
 const getSubmission = async (req, res) => {
   try {
-    const submission = await Submission.findOne({ taskId: req.params.taskId })
-      .populate('talentId', 'name email');
+    const submission = await Submission.findOne({
+      taskId: req.params.taskId
+    })
+      .populate('talentId', 'name email')
+      .populate('taskId', 'title status assignedTo');
 
     if (!submission) {
-      return res.status(404).json({ message: 'No submission found for this task' });
+      return res.status(404).json({
+        message: 'No submission found for this task'
+      });
+    }
+
+    // Talent can only view their own submission
+    if (req.user.role === 'Talent') {
+      const isOwner =
+        submission.talentId._id.toString() === req.user._id.toString();
+
+      if (!isOwner) {
+        return res.status(403).json({
+          message: 'Access denied'
+        });
+      }
     }
 
     res.json(submission);
+
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: error.message
+    });
   }
 };
 

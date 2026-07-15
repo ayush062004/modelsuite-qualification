@@ -57,4 +57,34 @@ const claimTask = async (req, res) => {
   }
 };
 
-module.exports = { getAvailableTasks, getMyTasks, claimTask };
+// @desc Get task details
+// @route GET /api/talent/tasks/:id
+// @access Talent
+const getTaskById = async (req, res) => {
+  try {
+    const task = await Task.findById(req.params.id)
+      .populate("createdBy", "name")
+      .populate("assignedTo", "name email");
+
+    if (!task) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
+    const isOpen = task.status === "Open";
+    const isAssignedToUser =
+      task.assignedTo &&
+      task.assignedTo._id.toString() === req.user._id.toString();
+
+    if (!isOpen && !isAssignedToUser) {
+      return res.status(403).json({
+        message: "Not authorized to view this task",
+      });
+    }
+
+    res.json(task);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = { getAvailableTasks, getMyTasks, claimTask,getTaskById };

@@ -86,14 +86,38 @@ const TasksTable = ({ tasks, onEdit, onRefresh }) => {
 
               {/* Title + description */}
               <td className="table-td" style={{ maxWidth: '260px' }}>
-                <span className="block font-semibold truncate"
-                  style={{ color: '#E5E2E1', fontFamily: 'Inter, sans-serif', marginBottom: '2px' }}>
-                  {task.title || '—'}
-                </span>
+                <span
+  className="block font-semibold"
+  title={task.title}
+  style={{
+    color: '#E5E2E1',
+    fontFamily: 'Inter, sans-serif',
+    marginBottom: '2px',
+    maxWidth: '240px',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    display: 'block',
+  }}
+>
+  {task.title || '—'}
+</span>
                 {task.description && (
-                  <span className="block truncate" style={{ color: '#4B5563', fontSize: '12px', maxWidth: '240px' }}>
-                    {task.description}
-                  </span>
+                  <span
+  className="block"
+  title={task.description}
+  style={{
+    color: '#4B5563',
+    fontSize: '12px',
+    maxWidth: '240px',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    display: 'block',
+  }}
+>
+  {task.description}
+</span>
                 )}
               </td>
 

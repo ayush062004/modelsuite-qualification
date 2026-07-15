@@ -1,16 +1,33 @@
-﻿const Task = require('../models/Task');
+﻿const Submission = require("../models/Submission");
+const Task = require('../models/Task');
+
 
 // @desc  Get all tasks
 // @route GET /api/tasks
 // @access Admin
 const getAllTasks = async (req, res) => {
   try {
-    const tasks = await Task.find({})
-      .populate('assignedTo', 'name email')
-      .populate('createdBy', 'name')
-      .sort({ createdAt: -1 });
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
 
-    res.json(tasks);
+    const skip = (page - 1) * limit;
+
+    const totalTasks = await Task.countDocuments();
+
+    const tasks = await Task.find({})
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
+
+    res.json({
+      tasks,
+      page,
+      limit,
+      totalTasks,
+      totalPages: Math.ceil(totalTasks / limit),
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -21,14 +38,16 @@ const getAllTasks = async (req, res) => {
 // @access Admin
 const getTaskById = async (req, res) => {
   try {
-    // — will throw a CastError from Mongoose instead of a clean 400
     const task = await Task.findById(req.params.id)
-      .populate('assignedTo', 'name email')
-      .populate('createdBy', 'name');
+      .populate("assignedTo", "name email")
+      .populate("createdBy", "name");
 
-    if (!task) return res.status(404).json({ message: 'Task not found' });
+    if (!task) {
+      return res.status(404).json({ message: "Task not found" });
+    }
 
     res.json(task);
+
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -82,13 +101,27 @@ const updateTask = async (req, res) => {
 const deleteTask = async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
-    if (!task) return res.status(404).json({ message: 'Task not found' });
-    // — orphaned Submission documents remain in DB after task deletion
+
+    if (!task) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
+    // Delete all submissions related to this task
+    await Submission.deleteMany({
+      taskId: req.params.id,
+    });
+
+    // Delete the task
     await Task.findByIdAndDelete(req.params.id);
 
-    res.json({ message: 'Task deleted' });
+    res.json({
+      message: "Task and related submissions deleted successfully",
+    });
+
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: error.message,
+    });
   }
 };
 
